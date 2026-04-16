@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile data including premium status",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "User ID" },
+        "email": { "type": "string", "description": "User email" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "isPremium": { "type": "boolean", "description": "Whether the user has premium access" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "isPremium"]
+    },
+    "Book": {
+      "title": "Book",
+      "description": "A book available in the library",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "description": { "type": "string" },
+        "coverColor": { "type": "string" },
+        "isPremium": { "type": "boolean", "description": "If true, only premium users can access the full content" },
+        "epubUrl": { "type": "string", "description": "URL to the EPUB file in Firebase Storage" }
+      },
+      "required": ["id", "title", "isPremium"]
+    },
+    "Gospel": {
+      "title": "Gospel",
+      "description": "Daily gospel content",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+        "title": { "type": "string", "description": "Title of the gospel" },
+        "reference": { "type": "string", "description": "Bible reference" },
+        "content": { "type": "string", "description": "Full gospel text" }
+      },
+      "required": ["date", "title", "content"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles with premium status"
+    },
+    "/books/{bookId}": {
+      "schema": "Book",
+      "description": "Library books metadata and EPUB URLs"
+    },
+    "/gospels/{date}": {
+      "schema": "Gospel",
+      "description": "Daily gospel documents keyed by date"
+    }
+  }
+}

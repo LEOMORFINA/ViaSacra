@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        (request.auth.token.email == "leomorfina@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['uid', 'email', 'displayName', 'isPremium', 'createdAt', 'role']) &&
+             data.uid is string &&
+             (data.email is string || !('email' in data)) &&
+             (data.displayName is string || !('displayName' in data)) &&
+             data.isPremium is bool;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Users Collection
+    match /users/{userId} {
+      // Users can read their own profile, admins can read all
+      allow read: if isOwner(userId) || isAdmin();
+      
+      // Users can create their profile but cannot set themselves as premium or admin
+      allow create: if isAuthenticated() && 
+                    isOwner(userId) && 
+                    isValidUser(request.resource.data) && 
+                    request.resource.data.isPremium == false &&
+                    (!('role' in request.resource.data) || request.resource.data.role == 'user');
+      
+      // Users can update their profile but cannot change premium status or role
+      allow update: if isAuthenticated() && 
+                    isOwner(userId) && 
+                    isValidUser(request.resource.data) && 
+                    request.resource.data.isPremium == resource.data.isPremium &&
+                    (!('role' in request.resource.data) || request.resource.data.role == resource.data.role);
+                    
+      // Admins can do anything
+      allow write: if isAdmin();
+    }
+
+    // Books Collection
+    match /books/{bookId} {
+      // Anyone can read the book metadata
+      allow read: if true;
+      // Only admins can add/edit books
+      allow write: if isAdmin();
+    }
+
+    // Daily Gospels - Publicly readable
+    match /gospels/{date} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Daily Saints - Publicly readable
+    match /saints/{date} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Lock down everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
